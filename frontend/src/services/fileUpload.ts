@@ -13,6 +13,34 @@ export type ExtractionStatus =
   | 'EXTRACTED'
   | 'FAILED';
 
+export type FileCategory = 'DIRECTIVE' | 'LEGAL' | 'CONTENT' | 'TEMPLATE' | 'RELATED' | 'EVIDENCE' | 'OUTLINE';
+
+export const FIELD_CODE_BY_CATEGORY = {
+  DIRECTIVE: 'DIRECTIVE',
+  LEGAL: 'LEGAL_BASIS',
+  CONTENT: 'MAIN_CONTENT',
+  TEMPLATE: 'TEMPLATE',
+  RELATED: 'REFERENCE',
+  EVIDENCE: 'STATISTICS',
+  OUTLINE: 'OUTLINE',
+} as const satisfies Record<FileCategory, string>;
+
+export const CATEGORY_BY_FIELD_CODE = Object.fromEntries(
+  Object.entries(FIELD_CODE_BY_CATEGORY).map(([category, fieldCode]) => [fieldCode, category]),
+) as Record<string, FileCategory>;
+
+export function getFieldCodeByCategory(category: FileCategory): string {
+  return FIELD_CODE_BY_CATEGORY[category];
+}
+
+export function getCategoryByFieldCode(fieldCode: string): FileCategory | undefined {
+  return CATEGORY_BY_FIELD_CODE[fieldCode];
+}
+
+export function getTemplateFieldCode(variant: 'main' | 'outline' = 'main'): string {
+  return variant === 'outline' ? 'OUTLINE' : 'TEMPLATE';
+}
+
 export interface UploadingFile {
   id: string;
   file: File;
@@ -32,7 +60,7 @@ export interface UploadingFile {
 
 export function uploadFileToServer(
   fileItem: UploadingFile,
-  category: 'DIRECTIVE' | 'LEGAL' | 'CONTENT' | 'TEMPLATE' | 'RELATED' | 'EVIDENCE' | 'OUTLINE',
+  category: FileCategory,
   sessionUuid: string | null | undefined,
   fieldCode: string | null | undefined,
   onProgress: (fileId: string, progress: number) => void,
@@ -85,12 +113,20 @@ export function uploadFileToServer(
         throw new Error('Upload response không có fileId');
       }
 
-      const uploadStatus =
-        payload.extractionStatus === 'PROCESSING'
-          ? 'EXTRACTING'
-          : 'SUCCESS';
+      const extractionError = payload.extractionStatus === 'FAILED'
+        ? payload.extractionError ?? 'Không thể trích xuất nội dung file'
+        : payload.extractionError ?? null;
 
-      onStatusChange(fileItem.id, uploadStatus, fileId);
+      if (payload.extractionStatus === 'FAILED') {
+        onStatusChange(fileItem.id, 'FAILED', fileId, extractionError);
+      } else {
+        const uploadStatus =
+          payload.extractionStatus === 'PROCESSING'
+            ? 'EXTRACTING'
+            : 'SUCCESS';
+
+        onStatusChange(fileItem.id, uploadStatus, fileId);
+      }
 
       onExtractionChange?.(fileItem.id, {
         fileId,
@@ -98,7 +134,7 @@ export function uploadFileToServer(
         fileSize: payload.fileSize,
         rawText: payload.rawText ?? null,
         extractionStatus: payload.extractionStatus,
-        extractionError: payload.extractionError ?? null,
+        extractionError,
       });
 
       if (

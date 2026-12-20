@@ -9,6 +9,7 @@ import { useAssistantFiles } from '../../services/useAssistantFiles';
 
 interface VanBanNhaNuocFormProps {
   onGenerate?: (data: any) => void;
+  activeSessionUuid?: string | null;
 }
 
 type MenuSection = 1 | 2 | 3 | 4 | 5 | 6;
@@ -56,12 +57,12 @@ interface FormData {
   outputSize: string;
 }
 
-export function VanBanNhaNuocForm({ onGenerate }: VanBanNhaNuocFormProps) {
+export function VanBanNhaNuocForm({ onGenerate, activeSessionUuid }: VanBanNhaNuocFormProps) {
   const [currentMenu, setCurrentMenu] = useState<MenuSection>(1);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
   // Khởi tạo hook để lấy các hàm quản lý file
-  const { getFiles, handleUpload, handleRemove, getBackendPayload } = useAssistantFiles();
+  const { getFiles, handleUpload, handleRemove, getBackendPayload } = useAssistantFiles(activeSessionUuid);
 
   const [formData, setFormData] = useState<FormData>({
     loaiVanBan: '',
@@ -504,9 +505,9 @@ export function VanBanNhaNuocForm({ onGenerate }: VanBanNhaNuocFormProps) {
                     <TooltipIcon text="Sử dụng đề cương đó làm khung nội dung chính." />
                   </label>
                   <FileUploadZone
-                    files={getFiles('TEMPLATE')}
-                    onUpload={files => handleUpload('TEMPLATE', files)}
-                    onRemove={id => handleRemove('TEMPLATE', id)}
+                    files={getFiles('OUTLINE')}
+                    onUpload={files => handleUpload('OUTLINE', files)}
+                    onRemove={id => handleRemove('OUTLINE', id)}
                   />
                   <textarea
                     value={formData.mauTaiLieuCapTren}
@@ -897,7 +898,7 @@ function FileUploadZone({
                 <button
                   onClick={() => onRemove(fileItem.id)}
                   className="p-1 hover:bg-gray-200 rounded text-gray-400 hover:text-red-600 transition-colors ml-2"
-                  disabled={fileItem.status === 'UPLOADING'}
+                  disabled={fileItem.status === 'UPLOADING' || fileItem.status === 'EXTRACTING'}
                 >
                   <X size={14} />
                 </button>
@@ -911,6 +912,7 @@ function FileUploadZone({
                 }`}>
                   {fileItem.status === 'SUCCESS' && '✓ Đã lên hệ thống'}
                   {fileItem.status === 'UPLOADING' && `Đang tải... ${fileItem.progress}%`}
+                  {fileItem.status === 'EXTRACTING' && 'Đang trích xuất nội dung...'}
                   {fileItem.status === 'FAILED' && `✕ Lỗi: ${fileItem.error || 'Upload failed'}`}
                   {fileItem.status === 'PENDING' && 'Chờ tải...'}
                 </span>

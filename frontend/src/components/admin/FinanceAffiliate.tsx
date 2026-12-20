@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
-import { DollarSign, TrendingUp, Link2, Copy, Check, Eye, Download, Filter } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { DollarSign, TrendingUp, Link2, Copy, Check, Eye } from 'lucide-react';
+import api from '../../api';
+import type { PaymentTransaction } from '../../api/paymentTypes';
+import { PaymentHistory } from '../PaymentHistory';
 
 interface Affiliate {
   id: string;
@@ -12,20 +15,35 @@ interface Affiliate {
   status: 'Active' | 'Pending' | 'Paid';
 }
 
-interface Transaction {
-  id: string;
-  userId: string;
-  userName: string;
-  amount: number;
-  memoId: string;
-  bankName: string;
-  status: 'Success' | 'Pending' | 'Failed';
-  timestamp: string;
-}
-
 export function FinanceAffiliate() {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'affiliates' | 'transactions'>('affiliates');
+  const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    if (activeTab !== 'transactions') return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    api.adminApi.getPaymentTransactions()
+      .then(response => {
+        if (!response.success || !Array.isArray(response.data)) {
+          throw new Error(response.message || 'Phản hồi giao dịch không hợp lệ');
+        }
+        if (!cancelled) setTransactions(response.data);
+      })
+      .catch(error => {
+        console.error('Không thể tải giao dịch thanh toán:', error);
+        if (!cancelled) setError('Không thể tải giao dịch thanh toán.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [activeTab, reload]);
 
   const affiliates: Affiliate[] = [
     {
@@ -57,49 +75,6 @@ export function FinanceAffiliate() {
       conversions: 89,
       commission: 4450000,
       status: 'Pending',
-    },
-  ];
-
-  const transactions: Transaction[] = [
-    {
-      id: 'TXN001',
-      userId: 'USR123',
-      userName: 'Hoàng Văn D',
-      amount: 15000000,
-      memoId: 'AIPRO_USR123_2024',
-      bankName: 'Vietcombank',
-      status: 'Success',
-      timestamp: '2024-06-08 14:23:45',
-    },
-    {
-      id: 'TXN002',
-      userId: 'USR456',
-      userName: 'Phạm Thu E',
-      amount: 5000000,
-      memoId: 'AIPRO_USR456_2024',
-      bankName: 'Techcombank',
-      status: 'Success',
-      timestamp: '2024-06-08 13:15:20',
-    },
-    {
-      id: 'TXN003',
-      userId: 'USR789',
-      userName: 'Đặng Minh F',
-      amount: 10000000,
-      memoId: 'AIPRO_USR789_2024',
-      bankName: 'VPBank',
-      status: 'Pending',
-      timestamp: '2024-06-08 12:08:10',
-    },
-    {
-      id: 'TXN004',
-      userId: 'USR234',
-      userName: 'Vũ Thị G',
-      amount: 20000000,
-      memoId: 'AIPRO_USR234_2024',
-      bankName: 'BIDV',
-      status: 'Failed',
-      timestamp: '2024-06-08 11:45:33',
     },
   ];
 
@@ -147,6 +122,7 @@ export function FinanceAffiliate() {
       <div>
         <h1 className="text-2xl font-bold text-slate-100">Quản lý Tài chính & Affiliate</h1>
         <p className="text-sm text-slate-400 mt-1">Quản lý chương trình hợp tác và lịch sử giao dịch</p>
+        <p className="text-xs text-amber-400 mt-1">Số liệu tổng quan và danh sách affiliate là dữ liệu minh họa.</p>
       </div>
 
       {/* Stats Cards */}
@@ -291,83 +267,8 @@ export function FinanceAffiliate() {
         {/* Transactions Table */}
         {activeTab === 'transactions' && (
           <div className="text-slate-100">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <button className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs transition-colors">
-                  <Filter size={14} />
-                  Bộ lọc
-                </button>
-                <select className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500">
-                  <option>Tất cả ngân hàng</option>
-                  <option>Vietcombank</option>
-                  <option>Techcombank</option>
-                  <option>VPBank</option>
-                  <option>BIDV</option>
-                </select>
-                <select className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500">
-                  <option>Tất cả trạng thái</option>
-                  <option>Thành công</option>
-                  <option>Đang chờ</option>
-                  <option>Thất bại</option>
-                </select>
-              </div>
-              <button className="flex items-center gap-2 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-medium transition-colors">
-                <Download size={14} />
-                Xuất CSV
-              </button>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-slate-800/50 border-b border-slate-700">
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase">Mã giao dịch</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase">Người dùng</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase">Số tiền</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase">Mã Memo</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase">Ngân hàng</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase">Thời gian</th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase">Trạng thái</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {transactions.map((txn) => (
-                    <tr key={txn.id} className="hover:bg-slate-800/50 transition-colors">
-                      <td className="px-6 py-4">
-                        <code className="text-xs font-mono text-cyan-300">{txn.id}</code>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div>
-                          <div className="text-sm text-slate-100">{txn.userName}</div>
-                          <div className="text-xs text-slate-400">{txn.userId}</div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm font-semibold text-green-400">
-                          {txn.amount.toLocaleString()} VND
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <code className="text-xs bg-slate-800 px-2 py-1 rounded text-slate-200 border border-slate-700">
-                          {txn.memoId}
-                        </code>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm text-slate-200">{txn.bankName}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="text-xs text-slate-400">{txn.timestamp}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium border ${getStatusColor(txn.status)}`}>
-                          {translateStatusLabel(txn.status)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <PaymentHistory transactions={transactions} loading={loading} error={error}
+              onRetry={() => setReload(value => value + 1)} dark />
           </div>
         )}
       </div>

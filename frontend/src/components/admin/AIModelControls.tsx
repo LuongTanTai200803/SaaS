@@ -255,9 +255,9 @@ Yêu cầu:
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-100">Quản lý Model AI & Prompt</h1>
+        <h1 className="text-2xl font-bold text-slate-100">Quản lý Model AI</h1>
         <p className="text-sm text-slate-400 mt-1">
-          Quản lý model theo gói, cấu hình prompt riêng cho từng trợ lý và giám sát chuyển dự phòng.
+          Quản lý model theo gói và theo dõi cấu hình chuyển dự phòng.
         </p>
       </div>
 
@@ -368,153 +368,13 @@ Yêu cầu:
             })}
           </div>
 
-          <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
-              <div>
-                <p className="text-md font-semibold text-slate-100">Quản lý Prompt Trợ lý</p>
-                <p className="text-sm text-slate-400 mt-1">Chọn trợ lý, chỉnh prompt riêng và cấu hình điều phối model.</p>
-              </div>
-              <div className="flex items-center gap-2 bg-slate-950/70 border border-slate-800 rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                <ChevronDown size={16} />
-                Trợ lý đang chọn
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6">
-              <div className="space-y-3">
-                {assistants.map((assistant) => (
-                  <button
-                    key={assistant.id}
-                    onClick={() => {
-                      setSelectedAssistantId(assistant.id);
-                      setModelPrompt(assistant.prompt);
-                      setPromptUploadName('');
-                      setPromptUploadError('');
-                    }}
-                    className={`w-full rounded-3xl border px-4 py-4 text-left transition ${assistant.id === selectedAssistant.id ? 'border-cyan-500 bg-slate-950 text-slate-100' : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700 hover:bg-slate-950'}`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="font-semibold">{assistant.name}</p>
-                      {assistant.id === selectedAssistant.id && <CheckCircle size={16} className="text-cyan-400" />}
-                    </div>
-                    <p className="text-xs text-slate-500">{assistant.description}</p>
-                  </button>
-                ))}
-              </div>
-
-              <div className="space-y-4">
-                <div className="bg-slate-950/70 border border-slate-800 rounded-3xl p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-100">Prompt cho {selectedAssistant.name}</p>
-                      <p className="text-xs text-slate-500 mt-1">Prompt này áp dụng riêng cho trợ lý đang chọn. Hỗ trợ nhập text hoặc upload file.</p>
-                    </div>
-                    <button
-                      onClick={saveAssistantPrompt}
-                      className="inline-flex items-center gap-2 rounded-full bg-cyan-600 px-4 py-2 text-xs font-semibold text-slate-100 hover:bg-cyan-500 transition-colors"
-                    >
-                      <Save size={14} />
-                      Lưu prompt
-                    </button>
-                  </div>
-
-                  <div className="mt-4 rounded-3xl border border-slate-800 bg-slate-900 p-4">
-                    <label className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Tải lên file prompt</label>
-                    <input
-                      type="file"
-                      accept=".txt,.md,text/plain,text/markdown"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        setPromptUploadError('');
-                        const supported = ['text/plain', 'text/markdown'];
-                        if (!supported.includes(file.type) && !file.name.match(/\.(txt|md|markdown)$/i)) {
-                          setPromptUploadError('Chỉ hỗ trợ tệp .txt hoặc .md.');
-                          return;
-                        }
-                        if (file.size > 2_000_000) {
-                          setPromptUploadError('Tệp quá lớn. Vui lòng chọn tệp dưới 2MB.');
-                          return;
-                        }
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          if (typeof reader.result === 'string') {
-                            setModelPrompt(reader.result);
-                            setPromptUploadName(file.name);
-                          } else {
-                            setPromptUploadError('Không đọc được nội dung tệp.');
-                          }
-                        };
-                        reader.onerror = () => {
-                          setPromptUploadError('Không đọc được tệp.');
-                        };
-                        reader.readAsText(file, 'UTF-8');
-                      }}
-                      className="mt-3 w-full rounded-2xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                    />
-                    {promptUploadName && (
-                      <div className="mt-3 flex items-center justify-between rounded-2xl bg-slate-950 p-3 text-sm text-slate-200">
-                        <span>Tệp đã chọn: {promptUploadName}</span>
-                        <button
-                          onClick={() => {
-                            setPromptUploadName('');
-                            setPromptUploadError('');
-                          }}
-                          className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:bg-slate-700"
-                        >
-                          Xóa
-                        </button>
-                      </div>
-                    )}
-                    {promptUploadError && <p className="mt-2 text-xs text-rose-400">{promptUploadError}</p>}
-                  </div>
-
-                  <textarea
-                    rows={10}
-                    value={modelPrompt}
-                    onChange={(e) => {
-                      setModelPrompt(e.target.value);
-                      if (promptUploadName) setPromptUploadName('');
-                    }}
-                    className="mt-4 w-full rounded-3xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500 resize-none"
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-4">
-                    <p className="text-xs uppercase tracking-[0.2em] text-slate-500 mb-3">Model chính</p>
-                    <select
-                      value={selectedAssistant.primaryModel}
-                      onChange={(e) => updateAssistantModel('primaryModel', e.target.value)}
-                      className="w-full rounded-2xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                    >
-                      {models.map((model) => (
-                        <option key={model.id} value={model.id}>{model.name}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-4">
-                    <p className="text-xs uppercase tracking-[0.2em] text-slate-500 mb-3">Model dự phòng</p>
-                    <select
-                      value={selectedAssistant.fallbackModel}
-                      onChange={(e) => updateAssistantModel('fallbackModel', e.target.value)}
-                      className="w-full rounded-2xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                    >
-                      {models.map((model) => (
-                        <option key={model.id} value={model.id}>{model.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-4 text-sm text-slate-400">
-                  <p className="font-semibold text-slate-100 mb-2">Điều phối & Chuyển dự phòng</p>
-                  <p className="text-xs leading-5">Model chính xử lý luồng bình thường. Khi độ trễ quá cao hoặc tỷ lệ lỗi vượt ngưỡng, hệ thống sẽ chuyển sang model dự phòng để đảm bảo hoạt động.</p>
-                </div>
-              </div>
-            </div>
+          <div className="rounded-3xl border border-cyan-800 bg-slate-900 p-5">
+            <p className="font-semibold text-slate-100">Prompt, template và routing rules</p>
+            <p className="mt-1 text-sm text-slate-400">
+              Các cấu hình này được quản lý tập trung qua mục “Prompt &amp; Template AI”.
+            </p>
           </div>
+
         </div>
 
         <div className="space-y-6">

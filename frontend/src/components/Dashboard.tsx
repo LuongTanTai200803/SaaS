@@ -9,8 +9,10 @@ import CharAt from './CharAt';
 import api from '../api'; // Import đối tượng 'api' tổng hợp
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { UserProfile, Document, CreditSummary,  UpdateProfilePayload} from '../api/userApi'; // Giữ lại các kiểu dữ liệu cần thiết
+import type { PaymentTransaction } from '../api/paymentTypes';
+import { PaymentHistory } from './PaymentHistory';
 
-type DashTab = 'profile' | 'subscription' | 'history' | 'affiliate';
+type DashTab = 'profile' | 'subscription' | 'history' | 'payments' | 'affiliate';
 
 // TODO: API for these stats is missing in the spec. Using mock data for now.
 const affiliateStats = [
@@ -27,6 +29,10 @@ export function Dashboard() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [paymentReload, setPaymentReload] = useState(0);
 
   const affiliateLink = profile?.affiliate?.link ?? '';
 
@@ -46,11 +52,34 @@ export function Dashboard() {
     { key: 'profile', label: 'Thông tin tài khoản', icon: <User size={16} /> },
     { key: 'subscription', label: 'Gói dịch vụ & Credit', icon: <CreditCard size={16} /> },
     { key: 'history', label: 'Lịch sử văn bản', icon: <FileText size={16} /> },
+    { key: 'payments', label: 'Lịch sử thanh toán', icon: <CreditCard size={16} /> },
     { key: 'affiliate', label: 'Hệ thống Affiliate', icon: <Share2 size={16} /> },
   ];
 
   const [creditSummary, setCreditSummary] = useState<CreditSummary | null>(null);
   const [subscriptionTab, setSubscriptionTab] = useState<'plan' | 'credit'>('plan');
+
+  useEffect(() => {
+    if (activeTab !== 'payments') return;
+    let cancelled = false;
+    setPaymentLoading(true);
+    setPaymentError(null);
+    api.userApi.getPaymentTransactions()
+      .then(response => {
+        if (!response.success || !Array.isArray(response.data)) {
+          throw new Error(response.message || 'Phản hồi giao dịch không hợp lệ');
+        }
+        if (!cancelled) setTransactions(response.data);
+      })
+      .catch(error => {
+        console.error('Không thể tải lịch sử thanh toán:', error);
+        if (!cancelled) setPaymentError('Không thể tải lịch sử thanh toán.');
+      })
+      .finally(() => {
+        if (!cancelled) setPaymentLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [activeTab, paymentReload]);
 
   const formatDate = (value?: string | null) => {
   if (!value) return 'Chưa có';
@@ -484,6 +513,16 @@ export function Dashboard() {
     )}
   </div>
 )}
+
+        {activeTab === 'payments' && (
+          <div className="space-y-5">
+            <h3 className={dashboardText.sectionTitle}>Lịch sử thanh toán</h3>
+            <div className="rounded-xl border border-gray-100 bg-white">
+              <PaymentHistory transactions={transactions} loading={paymentLoading} error={paymentError}
+                onRetry={() => setPaymentReload(value => value + 1)} />
+            </div>
+          </div>
+        )}
 
         {/*  history tab */}
         {activeTab === 'history' && (

@@ -12,11 +12,12 @@ import { FinanceAffiliate } from './FinanceAffiliate';
 import { TemplateLibrary } from './TemplateLibrary';
 import { AuditLogViewer } from './AuditLogViewer';
 import { SystemSettings } from './SystemSettings';
+import { AiConfigManagement } from './AiConfigManagement';
 
-type AdminPage = 'dashboard' | 'users' | 'ai-models' | 'finance' | 'templates' | 'audit-logs' | 'settings';
+type AdminPage = 'dashboard' | 'users' | 'ai-models' | 'ai-config' | 'finance' | 'templates' | 'audit-logs' | 'settings';
 
 interface SidebarItem {
-  id: AdminPage | 'audit-logs' | 'settings' | 'templates';
+  id: AdminPage;
   label: string;
   icon: React.ReactNode;
 }
@@ -31,6 +32,7 @@ export function AdminDashboard() {
     { id: 'users', label: 'Quản lý người dùng', icon: <Users size={20} /> },
     { id: 'finance', label: 'Đăng ký & Thanh toán', icon: <CreditCard size={20} /> },
     { id: 'ai-models', label: 'Quản lý Model AI', icon: <Cpu size={20} /> },
+    { id: 'ai-config', label: 'Prompt & Template AI', icon: <FileText size={20} /> },
     { id: 'templates', label: 'Thư viện mẫu', icon: <FileText size={20} /> },
     { id: 'audit-logs', label: 'Nhật ký kiểm toán', icon: <TrendingUp size={20} /> },
     { id: 'settings', label: 'Cài đặt', icon: <Settings size={20} /> },
@@ -44,6 +46,8 @@ export function AdminDashboard() {
         return <UserManagement />;
       case 'ai-models':
         return <AIModelControls />;
+      case 'ai-config':
+        return <AiConfigManagement />;
       case 'finance':
         return <FinanceAffiliate />;
       case 'templates':

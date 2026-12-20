@@ -1,5 +1,6 @@
 // src/api/userApi.ts
 import ht from './axiosClient';
+import type { PaymentTransaction } from './paymentTypes';
 
 export type UserProfile = {
   userId?: string | number;
@@ -92,6 +93,10 @@ export const userApi = {
 
   getCreditSummary: () => {
     return ht.get<CreditSummaryResponse>('/users/credit-summary');
+  },
+
+  getPaymentTransactions: () => {
+    return ht.get<ApiResponseDTO<PaymentTransaction[]>, ApiResponseDTO<PaymentTransaction[]>>('/users/transactions');
   },
 
   getDocuments: (page: number = 0, size: number = 10) => {

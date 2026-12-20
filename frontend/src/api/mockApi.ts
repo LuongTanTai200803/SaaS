@@ -17,6 +17,13 @@ import {
 
 import type {
   AdminApiContract,
+  AdminAiPrompt,
+  AdminAiPromptRequest,
+  AdminAiRoutingRule,
+  AdminAiRoutingRuleRequest,
+  AdminAiTemplate,
+  AdminAiTemplateRequest,
+  AdminConfigId,
   AdminDashboard,
   AdminUser,
 } from './adminApi';
@@ -109,6 +116,12 @@ export const authApi = {
 };
 
 export const userApi = {
+  getPaymentTransactions: async () => ({
+    success: true,
+    message: 'OK',
+    data: [],
+    statusCode: 200,
+  }),
   getProfile: async () => {
     return new Promise<UserProfile>((resolve, reject) => {
       setTimeout(() => {
@@ -210,6 +223,9 @@ export const fileApi = {
   },
 
   exportWordDraft: async (payload: any) => {
+    if (payload.exportFormat === 'PDF') {
+      throw new Error('Xuất PDF không khả dụng trong chế độ dữ liệu giả');
+    }
     return new Promise((resolve) => {
       setTimeout(() => {
         const mockContent = "Mock DOCX content";
@@ -328,6 +344,10 @@ selectTemplate: async (data: {
 };
 
 // --- Mock Admin API ---
+const mockAiPrompts: AdminAiPrompt[] = [];
+const mockAiTemplates: AdminAiTemplate[] = [];
+const mockAiRoutingRules: AdminAiRoutingRule[] = [];
+
 export const adminApi: AdminApiContract = {
   getDashboard: async () => ({
     success: true,
@@ -450,6 +470,14 @@ export const adminApi: AdminApiContract = {
     errorType: null,
   }),
 
+  getPaymentTransactions: async () => ({
+    success: true,
+    message: 'OK',
+    data: [],
+    statusCode: 200,
+    errorType: null,
+  }),
+
   getPaymentInvoice: async invoiceId => ({
     success: true,
     message: 'OK',
@@ -542,6 +570,186 @@ export const adminApi: AdminApiContract = {
     statusCode: 200,
     errorType: null,
   }),
+
+  getAiPrompts: async () => ({
+    success: true,
+    message: 'OK',
+    data: [...mockAiPrompts],
+    statusCode: 200,
+    errorType: null,
+  }),
+
+  getAiPrompt: async (id: AdminConfigId) => ({
+    success: true,
+    message: 'OK',
+    data: mockAiPrompts.find(prompt => String(prompt.id) === String(id)) ?? null,
+    statusCode: 200,
+    errorType: null,
+  }),
+
+  createAiPrompt: async (data: AdminAiPromptRequest) => {
+    const prompt: AdminAiPrompt = { ...data, id: Date.now() };
+    mockAiPrompts.push(prompt);
+    return {
+      success: true,
+      message: 'Created',
+      data: prompt,
+      statusCode: 200,
+      errorType: null,
+    };
+  },
+
+  updateAiPrompt: async (id: AdminConfigId, data: AdminAiPromptRequest) => {
+    const index = mockAiPrompts.findIndex(prompt => String(prompt.id) === String(id));
+    if (index < 0) {
+      throw new Error('Không tìm thấy prompt mock để cập nhật.');
+    }
+
+    mockAiPrompts[index] = { ...data, id };
+    return {
+      success: true,
+      message: 'Updated',
+      data: mockAiPrompts[index],
+      statusCode: 200,
+      errorType: null,
+    };
+  },
+
+  deleteAiPrompt: async (id: AdminConfigId) => {
+    const index = mockAiPrompts.findIndex(prompt => String(prompt.id) === String(id));
+    if (index < 0) {
+      throw new Error('Không tìm thấy prompt mock để xóa.');
+    }
+
+    mockAiPrompts.splice(index, 1);
+    return {
+      success: true,
+      message: 'Deleted',
+      data: { id },
+      statusCode: 200,
+      errorType: null,
+    };
+  },
+
+  getAiTemplates: async () => ({
+    success: true,
+    message: 'OK',
+    data: [...mockAiTemplates],
+    statusCode: 200,
+    errorType: null,
+  }),
+
+  getAiTemplate: async (id: AdminConfigId) => ({
+    success: true,
+    message: 'OK',
+    data: mockAiTemplates.find(template => String(template.id) === String(id)) ?? null,
+    statusCode: 200,
+    errorType: null,
+  }),
+
+  createAiTemplate: async (data: AdminAiTemplateRequest) => {
+    const template: AdminAiTemplate = { ...data, id: Date.now() };
+    mockAiTemplates.push(template);
+    return {
+      success: true,
+      message: 'Created',
+      data: template,
+      statusCode: 200,
+      errorType: null,
+    };
+  },
+
+  updateAiTemplate: async (id: AdminConfigId, data: AdminAiTemplateRequest) => {
+    const index = mockAiTemplates.findIndex(template => String(template.id) === String(id));
+    if (index < 0) {
+      throw new Error('Không tìm thấy template mock để cập nhật.');
+    }
+
+    mockAiTemplates[index] = { ...data, id };
+    return {
+      success: true,
+      message: 'Updated',
+      data: mockAiTemplates[index],
+      statusCode: 200,
+      errorType: null,
+    };
+  },
+
+  deleteAiTemplate: async (id: AdminConfigId) => {
+    const index = mockAiTemplates.findIndex(template => String(template.id) === String(id));
+    if (index < 0) {
+      throw new Error('Không tìm thấy template mock để xóa.');
+    }
+
+    mockAiTemplates.splice(index, 1);
+    return {
+      success: true,
+      message: 'Deleted',
+      data: { id },
+      statusCode: 200,
+      errorType: null,
+    };
+  },
+
+  getAiRoutingRules: async () => ({
+    success: true,
+    message: 'OK',
+    data: [...mockAiRoutingRules],
+    statusCode: 200,
+    errorType: null,
+  }),
+
+  getAiRoutingRule: async (id: AdminConfigId) => ({
+    success: true,
+    message: 'OK',
+    data: mockAiRoutingRules.find(rule => String(rule.id) === String(id)) ?? null,
+    statusCode: 200,
+    errorType: null,
+  }),
+
+  createAiRoutingRule: async (data: AdminAiRoutingRuleRequest) => {
+    const rule: AdminAiRoutingRule = { ...data, id: Date.now() };
+    mockAiRoutingRules.push(rule);
+    return {
+      success: true,
+      message: 'Created',
+      data: rule,
+      statusCode: 200,
+      errorType: null,
+    };
+  },
+
+  updateAiRoutingRule: async (id: AdminConfigId, data: AdminAiRoutingRuleRequest) => {
+    const index = mockAiRoutingRules.findIndex(rule => String(rule.id) === String(id));
+    if (index < 0) {
+      throw new Error('Không tìm thấy routing rule mock để cập nhật.');
+    }
+
+    mockAiRoutingRules[index] = { ...data, id };
+    return {
+      success: true,
+      message: 'Updated',
+      data: mockAiRoutingRules[index],
+      statusCode: 200,
+      errorType: null,
+    };
+  },
+
+  deleteAiRoutingRule: async (id: AdminConfigId) => {
+    const index = mockAiRoutingRules.findIndex(rule => String(rule.id) === String(id));
+    if (index < 0) {
+      throw new Error('Không tìm thấy routing rule mock để xóa.');
+    }
+
+    mockAiRoutingRules.splice(index, 1);
+    return {
+      success: true,
+      message: 'Deleted',
+      data: { id },
+      statusCode: 200,
+      errorType: null,
+    };
+  },
   
 };
 
@@ -583,8 +791,9 @@ export const sessionApi = {
   createSession: async (assistantId: string, sessionName: string) => {
     return new Promise((resolve) => {
       setTimeout(() => {
-        const newSession: ChatSession = {
+        const newSession: ChatSession & { sessionUuid: string; status: string } = {
         sessionId: Math.floor(Math.random() * 1000),
+        sessionUuid: crypto.randomUUID(),
         tagId: assistantId,
         sessionName,
         currentEditorContent: '',
@@ -592,7 +801,12 @@ export const sessionApi = {
         status: 'DRAFT',
       };
         mockChatSessions.push(newSession);
-        resolve({ data: newSession });
+        resolve({
+          success: true,
+          message: 'Thành công',
+          data: newSession,
+          statusCode: 200,
+        });
       }, MOCK_DELAY);
     });
   },

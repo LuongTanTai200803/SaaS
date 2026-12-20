@@ -18,10 +18,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ContextualHelpPanel } from '../../components/ContextualHelpPanel';
 import { fileApi, UploadConfig } from '../../api/fileApi';
 import { CreditEstimator } from '../../components/CreditEstimator';
-import { UploadingFile, uploadFileToServer, ExtractionStatus, } from '../../services/fileUpload';
+import { UploadingFile, uploadFileToServer, ExtractionStatus, getFieldCodeByCategory, getTemplateFieldCode } from '../../services/fileUpload';
+import type { FileCategory } from '../../services/fileUpload';
 import { DocumentWorkspace } from '../../components/DocumentWorkspace';
 import { sessionApi, DEFAULT_PACKAGE_LEVEL, } from '../../api/sessionAPi';
 import { getApiErrorMessage } from '../../api/axiosClient';
+import { getDocumentTypeLabel } from '../../utils/documentTypeLabel';
 import type { PackageLevel } from '../../api/sessionAPi';
 
 import api from '../../api';
@@ -125,36 +127,14 @@ interface VanKienDangFormProps {
 }
 
 type MenuSection = 1 | 2 | 3 | 4 | 5 | 6;
-export type FileCategory = 'DIRECTIVE' | 'LEGAL' | 'CONTENT' | 'TEMPLATE' | 'RELATED' | 'EVIDENCE' | 'OUTLINE';
-
-export const FIELD_CODE_BY_CATEGORY = {
-  DIRECTIVE: "DIRECTIVE",
-  LEGAL: "LEGAL_BASIS",
-  CONTENT: "MAIN_CONTENT",
-  TEMPLATE: "TEMPLATE",
-  RELATED: "REFERENCE",
-  EVIDENCE: "STATISTICS",
-  OUTLINE: "OUTLINE",
-  } as const satisfies Record<FileCategory, string>;
-
-export const CATEGORY_BY_FIELD_CODE = Object.fromEntries(
-  Object.entries(FIELD_CODE_BY_CATEGORY).map(([category, fieldCode]) => [
-  fieldCode,
-  category,
-  ]),
-  ) as Record<string, FileCategory>;
-
-export function getFieldCodeByCategory(category: FileCategory): string {
-  return FIELD_CODE_BY_CATEGORY[category];
-  }
-
-export function getCategoryByFieldCode(fieldCode: string): FileCategory | undefined {
-  return CATEGORY_BY_FIELD_CODE[fieldCode];
-  }
-
-export function getTemplateFieldCode(variant: "main" | "outline" = "main"): string {
-  return variant === "outline" ? "OUTLINE" : "TEMPLATE";
-  }
+export type { FileCategory } from '../../services/fileUpload';
+export {
+  FIELD_CODE_BY_CATEGORY,
+  CATEGORY_BY_FIELD_CODE,
+  getFieldCodeByCategory,
+  getCategoryByFieldCode,
+  getTemplateFieldCode,
+} from '../../services/fileUpload';
 
 interface FormData {
   // Menu 1
@@ -2085,7 +2065,7 @@ function generateDocumentContent(formData: FormData): string {
     </div>
 
     <div style="text-align: center; margin-bottom: 32px;">
-      <h1 style="font-size: 14pt; font-weight: bold; margin-bottom: 8px; text-transform: uppercase;">${formData.loaiVanBan || 'BÁO CÁO'}</h1>
+      <h1 style="font-size: 14pt; font-weight: bold; margin-bottom: 8px; text-transform: uppercase;">${getDocumentTypeLabel(formData.loaiVanBan) || 'BÁO CÁO'}</h1>
       <div style="font-size: 12pt;">Về việc ${formData.tenVanBan || '___________'}</div>
       <div style="border-bottom: 1px solid #000; width: 80px; margin: 12px auto;"></div>
     </div>
@@ -2191,7 +2171,7 @@ function DocumentPreview({ formData }: { formData: any }) {
       {/* ── 📝 TIÊU ĐỀ VĂN BẢN (GIỮ NGUYÊN HOẶC TINH CHỈNH SẠCH) ── */}
       <div className="text-center mb-8">
         <h1 className="text-base font-bold text-gray-900 mb-1 tracking-tight uppercase">
-          {formData.loaiVanBan || 'THÔNG BÁO'}
+          {getDocumentTypeLabel(formData.loaiVanBan) || 'THÔNG BÁO'}
         </h1>
         <div className="text-sm font-medium text-gray-700">
           Về việc {formData.tenVanBan || '___________'}
