@@ -1,9 +1,0 @@
-target/
-.git
-.gitignore
-uploads/
-*.log
-*.tmp
-.idea
-.vscode
-node_modules
