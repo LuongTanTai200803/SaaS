@@ -12,6 +12,8 @@ import * as realSessionApi from './sessionAPi';
 
 import * as mockApis from './mockApi'; // Đảm bảo mockApis vẫn được import
 import { CreditSummary, UpdateProfilePayload, UserProfile } from './userApi';
+import type { ApiResponseDTO } from './userApi';
+import type { PaymentTransaction } from './paymentTypes';
 
 export const authApi = USE_MOCK_API ? mockApis.authApi : realAuthApi.authApi;
 
@@ -26,6 +28,7 @@ export type UserApiShape = {
   getProfile: () => Promise<UserProfile>;
   updateProfile: (p: UpdateProfilePayload) => Promise<UserProfile>;
   getCreditSummary: () => Promise<CreditSummary>;
+  getPaymentTransactions: () => Promise<ApiResponseDTO<PaymentTransaction[]>>;
   getDocuments: (page: number, size: number) => Promise<{ content: Document[]; total?: number }>;
 };
 

@@ -34,7 +34,6 @@ export default defineConfig({
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
   server: {
-    allowedHosts: 'all',
-    disableHostCheck: true, // Thêm cấu hình này để tắt kiểm tra host
+  allowedHosts: ['host.docker.internal'],
   },
 })

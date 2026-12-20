@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { 
   UploadingFile, 
   uploadFileToServer, 
-  deleteFileFromServer 
+  deleteFileFromServer,
+  getFieldCodeByCategory,
 } from '../services/fileUpload';
+import type { FileCategory } from '../services/fileUpload';
 
-export type FileCategory = 'DIRECTIVE' | 'LEGAL' | 'CONTENT' | 'TEMPLATE' | 'RELATED' | 'EVIDENCE';
+export type { FileCategory } from '../services/fileUpload';
 
-export function useAssistantFiles() {
+export function useAssistantFiles(sessionUuid: string | null | undefined) {
   // Quản lý file tập trung: Key là Category, Value là mảng các file đang/đã upload
   const [filesMap, setFilesMap] = useState<Record<FileCategory, UploadingFile[]>>({
     DIRECTIVE: [],
@@ -16,6 +18,7 @@ export function useAssistantFiles() {
     TEMPLATE: [],
     RELATED: [],
     EVIDENCE: [],
+    OUTLINE: [],
   });
 
   // 1. Hàm lấy danh sách file theo từng danh mục để truyền vào FileUploadZone
@@ -25,12 +28,14 @@ export function useAssistantFiles() {
 
   // 2. Hàm kích hoạt khi cán bộ chọn file từ máy tính (Thêm file mới và chạy Upload ngầm)
   const handleUpload = (category: FileCategory, nativeFiles: File[]) => {
+    const hasSession = Boolean(sessionUuid?.trim());
     // Chuyển đổi File của trình duyệt sang cấu trúc dữ liệu UploadingFile
     const newUploadFiles: UploadingFile[] = nativeFiles.map(file => ({
       id: `file-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       file: file,
       progress: 0,
-      status: 'PENDING',
+      status: hasSession ? 'PENDING' : 'FAILED',
+      ...(!hasSession && { error: 'Vui lòng chọn hoặc tạo phiên trước khi tải tệp.' }),
     }));
 
     // Cập nhật danh sách file mới vào State trước để UI hiển thị hàng đợi ngay lập tức
@@ -39,11 +44,15 @@ export function useAssistantFiles() {
       [category]: [...(prev[category] || []), ...newUploadFiles]
     }));
 
+    if (!hasSession) return;
+
     // Kích hoạt upload ngầm cho từng file vừa thêm vào
     newUploadFiles.forEach(fileItem => {
-      uploadFileToServer(
+      void uploadFileToServer(
         fileItem,
-        category,
+        category === 'OUTLINE' ? 'TEMPLATE' : category,
+        sessionUuid,
+        getFieldCodeByCategory(category),
         // Callback cập nhật thanh tiến trình %
         (fileId, progress) => {
           setFilesMap(prev => ({
@@ -61,8 +70,19 @@ export function useAssistantFiles() {
               f.id === fileId ? { ...f, status, backendFileId, error } : f
             )
           }));
+        },
+        (fileId, extraction) => {
+          const { fileId: backendFileId, ...details } = extraction;
+          setFilesMap(prev => ({
+            ...prev,
+            [category]: prev[category].map(f =>
+              f.id === fileId ? { ...f, ...details, backendFileId } : f
+            )
+          }));
         }
-      );
+      ).catch(error => {
+        console.error('Tải tệp lên thất bại:', error);
+      });
     });
   };
 

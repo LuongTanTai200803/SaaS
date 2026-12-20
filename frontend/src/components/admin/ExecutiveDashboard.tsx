@@ -477,7 +477,17 @@ export function ExecutiveDashboard() {
                 </p>
 
                 <p className="text-xs text-slate-600">
-                  {new Date(invoice.createdAt).toLocaleString('vi-VN')}
+                  Tạo hóa đơn: {new Date(invoice.createdAt).toLocaleString('vi-VN')}
+                </p>
+
+                <p className="text-xs text-slate-600">
+                  Thanh toán: {invoice.paymentDate
+                    ? new Date(invoice.paymentDate).toLocaleString('vi-VN')
+                    : 'Chưa thanh toán'}
+                </p>
+
+                <p className="text-xs text-slate-600">
+                  Mã memo: {invoice.memoId || '—'}
                 </p>
               </div>
 

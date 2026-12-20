@@ -12,6 +12,7 @@ import api from '../api'; // Import đối tượng 'api' tổng hợp
 import { aiApi } from '../api/aiApi';
 import { sessionApi, DEFAULT_PACKAGE_LEVEL } from '../api/sessionAPi';
 import { fileApi, SessionFile, UploadConfig} from '../api/fileApi';
+import { getDocumentTypeLabel } from '../utils/documentTypeLabel';
 
 
 import { getApiErrorMessage } from '../api/axiosClient';
@@ -535,7 +536,7 @@ if (Array.isArray(data.cacMuc)) {
 
     const soKyHieu =  metadata.soKyHieu || '________';
 
-    const loaiVanBan =  metadata.loaiVanBan || '________';
+    const loaiVanBan = getDocumentTypeLabel(metadata.loaiVanBan) || '________';
 
     const tenVanBan = metadata.tenVanBan || '________________';
 
@@ -1055,7 +1056,8 @@ const rawContent =
   // =========================================================
   // exportWork
   // trong DocumentWorkspace.tsx
-  const handleExportWord = async () => {
+  const handleExport = async (format: 'WORD' | 'PDF') => {
+    const formatName = format === 'WORD' ? 'Word' : 'PDF';
     if (!activeSessionUuid) {
       alert('Không tìm thấy session để xuất file.');
       return;
@@ -1067,7 +1069,7 @@ const rawContent =
 
       const response = await api.fileApi.exportWordDraft({
         sessionUuid: activeSessionUuid,
-        exportFormat: 'WORD',
+        exportFormat: format,
       });
 
       const blob = response.data ?? response;
@@ -1075,7 +1077,7 @@ const rawContent =
       const fileNameMatch = disposition.match(/filename="(.+?)"/i);
       const fileName =
         fileNameMatch?.[1] ??
-        `${documentTitle || 'Van_Ban_Dang_Do'}.docx`;
+        `${documentTitle || 'Van_Ban_Dang_Do'}.${format === 'WORD' ? 'docx' : 'pdf'}`;
 
       const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1086,10 +1088,10 @@ const rawContent =
       link.remove();
       window.URL.revokeObjectURL(downloadUrl);
 
-      console.log('[Workspace] Export Word success');
+      console.log(`[Workspace] Export ${formatName} success`);
     } catch (error) {
-      console.error('[Workspace] Export Word failed:', error);
-      alert('Xuất file Word thất bại!');
+      console.error(`[Workspace] Export ${formatName} failed:`, error);
+      alert(`Xuất file ${formatName} thất bại!`);
     }
   };
   // =========================================================
@@ -1201,12 +1203,12 @@ const rawContent =
               </div>
               <div className="flex items-center gap-1.5">
                 <button
-                  onClick={handleExportWord}
+                  onClick={() => handleExport('WORD')}
                   className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md"
                 >
                   <Download size={13} /> Word
                 </button>
-                <button onClick={() => console.log('PDF')} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-md">
+                <button onClick={() => handleExport('PDF')} className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-md">
                   PDF
                 </button>
               </div>

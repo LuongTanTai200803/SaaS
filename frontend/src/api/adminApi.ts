@@ -1,5 +1,6 @@
 import axiosClient from './axiosClient';
 import type { CreditSummary } from './userApi';
+import type { PaymentTransaction } from './paymentTypes';
 
 export interface AdminApiResponse<T> {
   success: boolean;
@@ -38,6 +39,48 @@ export interface AdminUser {
   status: string;
   creditSummary?: CreditSummary;
 }
+
+export type AdminConfigId = string | number;
+
+export type AdminPromptScope = 'TOPIC' | 'ASSIST' | 'SPECIAL';
+
+export interface AdminAiPrompt {
+  id: AdminConfigId;
+  uniqueKey: string;
+  assistantCode: string | null;
+  topicCode: string | null;
+  groupCode: string | null;
+  scope: AdminPromptScope;
+  promptText: string;
+  priority: number;
+  active: boolean;
+}
+
+export interface AdminAiTemplate {
+  id: AdminConfigId;
+  assistantCode: string;
+  topicCode: string;
+  groupCode: string;
+  templateCode: string;
+  templateJson: string;
+  active: boolean;
+}
+
+export interface AdminAiRoutingRule {
+  id: AdminConfigId;
+  assistantCode: string;
+  topicCode: string;
+  templateCode: string;
+  priority: number;
+  titleKeywords: string[];
+  requiredKeywords: string[];
+  excludedKeywords: string[];
+  active: boolean;
+}
+
+export type AdminAiPromptRequest = Omit<AdminAiPrompt, 'id'>;
+export type AdminAiTemplateRequest = Omit<AdminAiTemplate, 'id'>;
+export type AdminAiRoutingRuleRequest = Omit<AdminAiRoutingRule, 'id'>;
 
 
 export interface UpdateAdminUserRequest {
@@ -86,7 +129,7 @@ export interface PaymentInvoice {
   packageType: string;
   finalAmount: number;
   status: string;
-  memoId: string;
+  memoId: string | null;
   qrCodeUrl?: string | null;
   createdAt: string;
   paymentDate?: string | null;
@@ -159,6 +202,7 @@ export interface AdminApiContract {
 
   getPaymentInvoices: () => Promise<any>;
   getPaymentInvoice: (invoiceId: string) => Promise<any>;
+  getPaymentTransactions: () => Promise<AdminApiResponse<PaymentTransaction[]>>;
 
   getBankConfigs: () => Promise<any>;
   getBankConfigById: (id: number) => Promise<any>;
@@ -179,6 +223,24 @@ export interface AdminApiContract {
   getUserCreditSummary: (
   userId: string
 ) => Promise<AdminApiResponse<CreditSummary>>;
+
+  getAiPrompts: () => Promise<any>;
+  getAiPrompt: (id: AdminConfigId) => Promise<any>;
+  createAiPrompt: (data: AdminAiPromptRequest) => Promise<any>;
+  updateAiPrompt: (id: AdminConfigId, data: AdminAiPromptRequest) => Promise<any>;
+  deleteAiPrompt: (id: AdminConfigId) => Promise<any>;
+
+  getAiTemplates: () => Promise<any>;
+  getAiTemplate: (id: AdminConfigId) => Promise<any>;
+  createAiTemplate: (data: AdminAiTemplateRequest) => Promise<any>;
+  updateAiTemplate: (id: AdminConfigId, data: AdminAiTemplateRequest) => Promise<any>;
+  deleteAiTemplate: (id: AdminConfigId) => Promise<any>;
+
+  getAiRoutingRules: () => Promise<any>;
+  getAiRoutingRule: (id: AdminConfigId) => Promise<any>;
+  createAiRoutingRule: (data: AdminAiRoutingRuleRequest) => Promise<any>;
+  updateAiRoutingRule: (id: AdminConfigId, data: AdminAiRoutingRuleRequest) => Promise<any>;
+  deleteAiRoutingRule: (id: AdminConfigId) => Promise<any>;
 }
 
 export const adminApi: AdminApiContract = {
@@ -257,6 +319,12 @@ export const adminApi: AdminApiContract = {
     );
   },
 
+  getPaymentTransactions() {
+    return axiosClient.get<AdminApiResponse<PaymentTransaction[]>, AdminApiResponse<PaymentTransaction[]>>(
+      '/admin/payment/transactions'
+    );
+  },
+
   // Bank config APIs
   getBankConfigs() {
     return axiosClient.get('/admin/payment/bank-config');
@@ -307,6 +375,75 @@ export const adminApi: AdminApiContract = {
       '/admin/dashboard/top-assistants',
       { params: { range } }
     ) as unknown as Promise<AdminApiResponse<AdminTopAssistant[]>>;
+  },
+
+  getAiPrompts() {
+    return axiosClient.get('/admin/ai-config/prompts');
+  },
+
+  getAiPrompt(id: AdminConfigId) {
+    return axiosClient.get(`/admin/ai-config/prompts/${encodeURIComponent(String(id))}`);
+  },
+
+  createAiPrompt(data: AdminAiPromptRequest) {
+    return axiosClient.post('/admin/ai-config/prompts', data);
+  },
+
+  updateAiPrompt(id: AdminConfigId, data: AdminAiPromptRequest) {
+    return axiosClient.put(
+      `/admin/ai-config/prompts/${encodeURIComponent(String(id))}`,
+      data
+    );
+  },
+
+  deleteAiPrompt(id: AdminConfigId) {
+    return axiosClient.delete(`/admin/ai-config/prompts/${encodeURIComponent(String(id))}`);
+  },
+
+  getAiTemplates() {
+    return axiosClient.get('/admin/ai-config/templates');
+  },
+
+  getAiTemplate(id: AdminConfigId) {
+    return axiosClient.get(`/admin/ai-config/templates/${encodeURIComponent(String(id))}`);
+  },
+
+  createAiTemplate(data: AdminAiTemplateRequest) {
+    return axiosClient.post('/admin/ai-config/templates', data);
+  },
+
+  updateAiTemplate(id: AdminConfigId, data: AdminAiTemplateRequest) {
+    return axiosClient.put(
+      `/admin/ai-config/templates/${encodeURIComponent(String(id))}`,
+      data
+    );
+  },
+
+  deleteAiTemplate(id: AdminConfigId) {
+    return axiosClient.delete(`/admin/ai-config/templates/${encodeURIComponent(String(id))}`);
+  },
+
+  getAiRoutingRules() {
+    return axiosClient.get('/admin/ai-config/routing-rules');
+  },
+
+  getAiRoutingRule(id: AdminConfigId) {
+    return axiosClient.get(`/admin/ai-config/routing-rules/${encodeURIComponent(String(id))}`);
+  },
+
+  createAiRoutingRule(data: AdminAiRoutingRuleRequest) {
+    return axiosClient.post('/admin/ai-config/routing-rules', data);
+  },
+
+  updateAiRoutingRule(id: AdminConfigId, data: AdminAiRoutingRuleRequest) {
+    return axiosClient.put(
+      `/admin/ai-config/routing-rules/${encodeURIComponent(String(id))}`,
+      data
+    );
+  },
+
+  deleteAiRoutingRule(id: AdminConfigId) {
+    return axiosClient.delete(`/admin/ai-config/routing-rules/${encodeURIComponent(String(id))}`);
   },
 
 };
